@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-cn"
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script>
+        window.onload=function(){
+            var time = 0;
+            const timer = setInterval(() => {
+                
+                time++;
+                document.getElementById("progress").innerHTML= time + "%已完成";
+                if (time == 99) {
+                    document.getElementById("progress").innerHTML= "失败：无法完成";
+                    time = 0;
+                }
+            }, 500);
+
+        }
+    
+
+   
+    </script>
+    <style>
+        *{
+            color: white;
+        }
+        body{
+            background-color:blue;
+            font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+        }
+        #emoji{
+            font-size: 120px;
+            padding-left: 10%;
+            margin-bottom:0 ;
+        }
+        #text,#progress{
+            font-size: 30px;
+            padding-left: 10%;
+        }
+        #footbar{
+            font-size: 15px;
+            padding-left: 10%;
+        }
+
+    </style>
+</head>
+<body>
+    <p id="emoji">:D</p>
+    <p id="text">
+        你的网页没遇到问题，只是我想要蓝一下。<br>
+        我们只是单纯跑进度条，然后你可以把电脑砸了。<br>
+        <br>
+    </p>
+    <p id="progress">11.45%已完成</p>
+    <p id="footbar">
+        要获取更多信息请访问<a target="_blank" href="https://www.bilibili.com/video/BV1GJ411x7h7">https://www.bilibili.com/video/BV1GJ411x7h7</a><br>
+        错误信息：Never_Gona_Give_Up(114514)</p>
+</body>
+</html>
