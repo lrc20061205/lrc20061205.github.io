@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>背景加载 · 先显示加载提示</title>
+  <style>
+    /* 基础重置和全屏布局 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #0b1a2b; /* 深色底，防止白屏闪烁 */
+    }
+
+    /* 主容器：占据整个视口，作为背景图载体 */
+    .bg-container {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      /* 默认没有背景图 —— 加载提示会显示在这里 */
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;  /* 让背景固定，滚动时也好看，可选 */
+      transition: background-image 0.4s ease; /* 平滑过渡 (但浏览器对background-image过渡支持不一，作为点缀) */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 加载提示覆盖层 —— 默认可见，背景图加载完成后隐藏 */
+    .loading-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(11, 26, 43, 0.85);  /* 半透明深色遮罩，让提示更明显 */
+      backdrop-filter: blur(2px);           /* 轻微模糊，增加层次感 */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #e0f2fe;
+      gap: 1.5rem;
+      z-index: 10;
+      transition: opacity 0.5s ease;
+      pointer-events: none;                /* 让下方内容可点击（如果背景上有内容） */
+    }
+
+    /* 加载完成后，用这个类隐藏提示 */
+    .loading-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;                  /* 保证不可交互 */
+      transition: opacity 0.5s ease, visibility 0s 0.5s; /* 隐藏延迟0.5s，让过渡完成 */
+    }
+
+    /* 旋转加载动画 */
+    .spinner {
+      width: 70px;
+      height: 70px;
+      border: 6px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      border-top-color: #38bdf8;
+      border-right-color: #38bdf8;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 加载文字 */
+    .loading-text {
+      font-size: 1.6rem;
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      background: linear-gradient(135deg, #bae6fd, #7dd3fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;  /* 文字用渐变 */
+      padding: 0.2rem 1rem;
+      border-radius: 40px;
+    }
+
+    /* 页面上的内容 —— 可选，展示背景图上的文字 */
+    .content {
+      position: relative;
+      z-index: 2;                         /* 在加载层下方，但可见 */
+      text-align: center;
+      color: white;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+      padding: 2rem;
+      background-color: rgba(0, 0, 0, 0.2); /* 轻微遮罩保证文字可读 */
+      backdrop-filter: blur(2px);
+      border-radius: 24px;
+      max-width: 800px;
+      margin: 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .content h1 {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+      letter-spacing: 2px;
+    }
+
+    .content p {
+      font-size: 1.2rem;
+      opacity: 0.9;
+    }
+
+    /* 一个小徽章/提示，表明背景已加载 */
+    .badge {
+      display: inline-block;
+      margin-top: 1.5rem;
+      padding: 0.4rem 1.2rem;
+      background: rgba(56, 189, 248, 0.3);
+      border: 1px solid #38bdf8;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      color: #bae6fd;
+      letter-spacing: 1px;
+    }
+
+    /* 响应式微调 */
+    @media (max-width: 600px) {
+      .spinner {
+        width: 50px;
+        height: 50px;
+        border-width: 4px;
+      }
+      .loading-text {
+        font-size: 1.2rem;
+      }
+      .content h1 {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 背景容器: 背景图将加在这里 -->
+  <div class="bg-container" id="bgContainer">
+    
+    <!-- 加载提示层 —— 默认显示 -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner"></div>
+      <div class="loading-text">正在加载图片...</div>
+    </div>
+
+    <!-- 页面主要内容（展示用） -->
+    <div class="content">
+      <h1>🌄 山间晨雾</h1>
+      <p>背景图片加载完成前，显示“正在加载图片”提示</p>
+      <div class="badge" id="statusBadge">⏳ 等待背景加载</div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // 获取元素
+      const bgContainer = document.getElementById('bgContainer');
+      const loadingOverlay = document.getElementById('loadingOverlay');
+      const statusBadge = document.getElementById('statusBadge');
+
+      // 背景图片地址 —— 使用高清大图，故意制造一点加载延迟感（图片越大越明显）
+      // 这里使用 Unsplash 上的一张山景图，尺寸较大
+      const bgImageUrl = 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D';
+
+      // 方法1：使用 Image 对象预加载背景图，加载完成后设置背景并隐藏提示
+      // 这样可以确保图片真正可用，并且有明确的 load / error 事件
+      const img = new Image();
+
+      // 加载成功
+      img.onload = function() {
+        // 将图片设置为 bgContainer 的背景
+        // 注意：background-image 需要 url(...)
+        bgContainer.style.backgroundImage = `url('${bgImageUrl}')`;
+
+        // 隐藏加载提示层 (使用 hidden 类)
+        loadingOverlay.classList.add('hidden');
+
+        // 更新状态徽章
+        statusBadge.textContent = '✅ 背景已加载';
+        statusBadge.style.background = 'rgba(56, 189, 248, 0.3)';
+        statusBadge.style.borderColor = '#38bdf8';
+        statusBadge.style.color = '#bae6fd';
+
+        // 额外小细节：移除遮罩上的pointer-events，确保背景可交互（若需要）
+        // loadingOverlay 已经有 pointer-events: none; 所以即使可见也不影响点击，但隐藏后更干净
+      };
+
+      // 加载失败 —— 优雅降级，但仍然隐藏加载提示并显示错误信息 (可选)
+      img.onerror = function() {
+        console.warn('背景图片加载失败，请检查网络或图片地址');
+        
+        // 即使失败，也隐藏加载层，但给一个纯色背景作为后备，并显示提示
+        bgContainer.style.backgroundImage = 'linear-gradient(135deg, #1e293b, #0f172a)';
+        loadingOverlay.classList.add('hidden');
+
+        // 更新状态徽章显示错误
+        statusBadge.textContent = '⚠️ 背景图片加载失败（使用渐变背景）';
+        statusBadge.style.background = 'rgba(239, 68, 68, 0.25)';
+        statusBadge.style.borderColor = '#f87171';
+        statusBadge.style.color = '#fecaca';
+      };
+
+      // 开始加载图片 (先设置 src，触发加载)
+      // 注意：为了看到加载提示，这里加一个小的延迟，模拟慢网 (实际使用时可去掉)
+      // 但为了演示“加载前显示提示”的效果，我们延迟 800ms 再设置 src，
+      // 这样用户会看到加载提示更久一点，更明显。
+      // 实际生产环境可以立即加载，无需延迟。
+      
+      // 但为了代码清晰，我们还是先执行图片加载，因为即使立即加载，
+      // 大图片也会有明显延迟，配合 loading 提示效果。
+      
+      // 取消下面的注释即可立即加载：
+      // img.src = bgImageUrl;
+      
+      // 为了演示效果，这里延迟 600ms 再加载，以便你看到加载提示。
+      // 如果不需要延迟，把 setTimeout 去掉，直接 img.src = bgImageUrl 即可。
+      setTimeout(() => {
+        img.src = bgImageUrl;
+      }, 600); // 延迟 0.6 秒模拟网络较慢
+
+      // 补充：如果图片已经被浏览器缓存，可能瞬间加载完成，加载提示一闪而过。
+      // 为了确保能看到提示，延迟加载是合理的演示技巧。
+
+      // 另外：有些情况图片可能已经在缓存中，导致 onload 很快触发，
+      // 如果希望强制显示加载层一段时间，可以加一个最小显示时间 (可选)。
+      // 但为了简洁，不在这里实现。
+    })();
+  </script>
+</body>
+</html>
